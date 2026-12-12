@@ -27,7 +27,7 @@ app.use(
 
 // Connect MongoDB
 mongoose
-  .connect(process.env.MONGO_URI)
+  .connect(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/placementDB")
   .then(() => console.log("MongoDB Connected"))
   .catch((err) => console.log(err));
 

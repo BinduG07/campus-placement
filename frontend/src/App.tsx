@@ -107,16 +107,20 @@ const toProfileForm = (user: User): AuthForm => ({
   designation: user.designation || "",
 });
 
-const getUploadedFileName = (url: string) => url.split("/").filter(Boolean).pop() || url;
+const getUploadedFileName = (url: string) =>
+  url.split("/").filter(Boolean).pop() || url;
 
 function App() {
-  const [token, setToken] = useState<string>(() => localStorage.getItem(TOKEN_KEY) || "");
+  const [token, setToken] = useState<string>(
+    () => localStorage.getItem(TOKEN_KEY) || "",
+  );
   const [user, setUser] = useState<User | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode>("login");
   const [authForm, setAuthForm] = useState<AuthForm>(emptyAuthForm);
   const [profileForm, setProfileForm] = useState<AuthForm>(emptyAuthForm);
   const [jobForm, setJobForm] = useState<JobForm>(emptyJobForm);
-  const [passwordForm, setPasswordForm] = useState<PasswordForm>(emptyPasswordForm);
+  const [passwordForm, setPasswordForm] =
+    useState<PasswordForm>(emptyPasswordForm);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [applications, setApplications] = useState<StudentApplication[]>([]);
   const [companies, setCompanies] = useState<User[]>([]);
@@ -152,7 +156,8 @@ function App() {
           ? `${API_ROOT}${approvedResumeURL}`
           : "";
   const hasResumeToDelete = Boolean(
-    profileResumeFile || (!resumeMarkedForDeletion && (approvedResumeURL || pendingResumeURL)),
+    profileResumeFile ||
+    (!resumeMarkedForDeletion && (approvedResumeURL || pendingResumeURL)),
   );
 
   useEffect(() => {
@@ -220,7 +225,9 @@ function App() {
 
       try {
         const jobsRequest =
-          user.role === "admin" ? Promise.resolve({ data: [] as Job[] }) : api.get<Job[]>("/jobs");
+          user.role === "admin"
+            ? Promise.resolve({ data: [] as Job[] })
+            : api.get<Job[]>("/jobs");
         const extraRequest =
           user.role === "student"
             ? api.get<StudentApplication[]>("/jobs/student/applications")
@@ -232,17 +239,16 @@ function App() {
             ? api.get<{ companies: User[] }>("/auth/companies")
             : Promise.resolve({ data: { companies: [] as User[] } });
 
-        const [jobsResponse, companiesResponse, extraResponse] = await Promise.all([
-          jobsRequest,
-          companiesRequest,
-          extraRequest,
-        ]);
+        const [jobsResponse, companiesResponse, extraResponse] =
+          await Promise.all([jobsRequest, companiesRequest, extraRequest]);
 
         setJobs(jobsResponse.data);
         setCompanies(companiesResponse.data.companies);
 
         if (user.role === "student" && extraResponse) {
-          setApplications((extraResponse as { data: StudentApplication[] }).data);
+          setApplications(
+            (extraResponse as { data: StudentApplication[] }).data,
+          );
         }
 
         if (user.role === "admin" && extraResponse) {
@@ -290,7 +296,9 @@ function App() {
   };
 
   const loadApplications = async () => {
-    const { data } = await api.get<StudentApplication[]>("/jobs/student/applications");
+    const { data } = await api.get<StudentApplication[]>(
+      "/jobs/student/applications",
+    );
     setApplications(data);
   };
 
@@ -308,7 +316,10 @@ function App() {
     event.preventDefault();
     resetTransientState();
 
-    if (authMode === "register" && authForm.password !== authForm.confirmPassword) {
+    if (
+      authMode === "register" &&
+      authForm.password !== authForm.confirmPassword
+    ) {
       setError("Password doesn't match");
       return;
     }
@@ -337,19 +348,26 @@ function App() {
           formData.append("resume", authResumeFile);
         }
 
-        const { data } = await api.post<{ message: string }>("/auth/register", formData, {
-          headers: { "Content-Type": "multipart/form-data" },
-        });
+        const { data } = await api.post<{ message: string }>(
+          "/auth/register",
+          formData,
+          {
+            headers: { "Content-Type": "multipart/form-data" },
+          },
+        );
 
         setMessage(data.message);
         setAuthMode("login");
         setAuthResumeFile(null);
         setAuthForm((current) => ({ ...emptyAuthForm, email: current.email }));
       } else {
-        const { data } = await api.post<{ token: string; user: User }>("/auth/login", {
-          email: authForm.email,
-          password: authForm.password,
-        });
+        const { data } = await api.post<{ token: string; user: User }>(
+          "/auth/login",
+          {
+            email: authForm.email,
+            password: authForm.password,
+          },
+        );
 
         setToken(data.token);
         refreshUserState(data.user);
@@ -418,10 +436,13 @@ function App() {
     setIsSubmitting(true);
 
     try {
-      const { data } = await api.put<{ message: string }>("/auth/change-password", {
-        currentPassword: passwordForm.currentPassword,
-        newPassword: passwordForm.newPassword,
-      });
+      const { data } = await api.put<{ message: string }>(
+        "/auth/change-password",
+        {
+          currentPassword: passwordForm.currentPassword,
+          newPassword: passwordForm.newPassword,
+        },
+      );
 
       setMessage(data.message);
       setPasswordForm(emptyPasswordForm);
@@ -438,7 +459,9 @@ function App() {
     setIsSubmitting(true);
 
     try {
-      const { data } = await api.post<{ message: string }>(`/jobs/${jobId}/apply`);
+      const { data } = await api.post<{ message: string }>(
+        `/jobs/${jobId}/apply`,
+      );
       setMessage(data.message);
       await Promise.all([loadJobs(), loadApplications()]);
     } catch (applyError) {
@@ -477,9 +500,12 @@ function App() {
     setIsSubmitting(true);
 
     try {
-      const { data } = await api.patch<{ message: string }>(`/jobs/${jobId}/deadline`, {
-        applicationDeadline,
-      });
+      const { data } = await api.patch<{ message: string }>(
+        `/jobs/${jobId}/deadline`,
+        {
+          applicationDeadline,
+        },
+      );
 
       setMessage(data.message);
       if (user?.role === "admin") {
@@ -504,7 +530,9 @@ function App() {
 
     try {
       const reason =
-        status === "rejected" ? window.prompt("Reason for rejecting this applicant") || "" : "";
+        status === "rejected"
+          ? window.prompt("Reason for rejecting this applicant") || ""
+          : "";
       const { data } = await api.patch<{ message: string }>(
         `/jobs/${jobId}/applicants/${studentId}`,
         { status, reason },
@@ -547,7 +575,9 @@ function App() {
     setIsSubmitting(true);
 
     try {
-      const { data } = await api.patch<{ message: string }>(`/admin/users/${userId}/approve`);
+      const { data } = await api.patch<{ message: string }>(
+        `/admin/users/${userId}/approve`,
+      );
       setMessage(data.message);
       await Promise.all([loadAnalytics(), loadCompanies()]);
     } catch (approveError) {
@@ -579,7 +609,9 @@ function App() {
     setIsSubmitting(true);
 
     try {
-      const { data } = await api.patch<{ message: string }>(`/admin/jobs/${jobId}/approve`);
+      const { data } = await api.patch<{ message: string }>(
+        `/admin/jobs/${jobId}/approve`,
+      );
       setMessage(data.message);
       await loadAnalytics();
     } catch (approveError) {
@@ -610,7 +642,8 @@ function App() {
 
   const handleRejectProfileUpdate = async (userId: string) => {
     resetTransientState();
-    const reason = window.prompt("Reason for rejecting this profile update") || "";
+    const reason =
+      window.prompt("Reason for rejecting this profile update") || "";
     setIsSubmitting(true);
 
     try {
@@ -632,7 +665,9 @@ function App() {
     setIsSubmitting(true);
 
     try {
-      const { data } = await api.delete<{ message: string }>(`/admin/users/${userId}`);
+      const { data } = await api.delete<{ message: string }>(
+        `/admin/users/${userId}`,
+      );
       setMessage(data.message);
       await Promise.all([loadAnalytics(), loadCompanies()]);
     } catch (deleteError) {
@@ -688,7 +723,11 @@ function App() {
       <section className="topbar">
         <div>
           <p className="eyebrow">Placement portal</p>
-          <h1>{user.role === "admin" ? "Admin Panel" : user.companyName || user.name}</h1>
+          <h1>
+            {user.role === "admin"
+              ? "Admin Panel"
+              : user.companyName || user.name}
+          </h1>
           <span>
             {user.role === "student"
               ? "View jobs, track application status, and manage your profile."
@@ -705,7 +744,11 @@ function App() {
           >
             {user.name.slice(0, 1).toUpperCase()}
           </button>
-          <button className="secondary-button" onClick={handleLogout} type="button">
+          <button
+            className="secondary-button"
+            onClick={handleLogout}
+            type="button"
+          >
             Logout
           </button>
         </div>
@@ -723,7 +766,9 @@ function App() {
               <span>Name</span>
               <input
                 value={profileForm.name}
-                onChange={(event) => handleProfileChange("name", event.target.value)}
+                onChange={(event) =>
+                  handleProfileChange("name", event.target.value)
+                }
               />
             </label>
 
@@ -733,14 +778,18 @@ function App() {
                   <span>USN</span>
                   <input
                     value={profileForm.usn}
-                    onChange={(event) => handleProfileChange("usn", event.target.value)}
+                    onChange={(event) =>
+                      handleProfileChange("usn", event.target.value)
+                    }
                   />
                 </label>
                 <label>
                   <span>Year</span>
                   <select
                     value={profileForm.year}
-                    onChange={(event) => handleProfileChange("year", event.target.value)}
+                    onChange={(event) =>
+                      handleProfileChange("year", event.target.value)
+                    }
                   >
                     {yearOptions.map((year) => (
                       <option key={year} value={year}>
@@ -768,14 +817,18 @@ function App() {
                   <span>CGPA</span>
                   <input
                     value={profileForm.cgpa}
-                    onChange={(event) => handleProfileChange("cgpa", event.target.value)}
+                    onChange={(event) =>
+                      handleProfileChange("cgpa", event.target.value)
+                    }
                   />
                 </label>
                 <label className="full-span">
                   <span>Skills</span>
                   <input
                     value={profileForm.skills}
-                    onChange={(event) => handleProfileChange("skills", event.target.value)}
+                    onChange={(event) =>
+                      handleProfileChange("skills", event.target.value)
+                    }
                     placeholder="Java, React, SQL"
                   />
                 </label>
@@ -793,7 +846,10 @@ function App() {
                         setResumeMarkedForDeletion(false);
                       }}
                     />
-                    <label className="file-picker-button" htmlFor="profile-resume">
+                    <label
+                      className="file-picker-button"
+                      htmlFor="profile-resume"
+                    >
                       Choose File
                     </label>
                     <div className="resume-file-row">
@@ -807,7 +863,9 @@ function App() {
                           {resumeDisplayName}
                         </a>
                       ) : (
-                        <span className="resume-file-name">{resumeDisplayName}</span>
+                        <span className="resume-file-name">
+                          {resumeDisplayName}
+                        </span>
                       )}
                       {hasResumeToDelete ? (
                         <button
@@ -828,7 +886,10 @@ function App() {
                   </div>
                   <div className="resume-actions">
                     {resumeMarkedForDeletion ? (
-                      <small>Save profile to submit resume removal for admin approval.</small>
+                      <small>
+                        Save profile to submit resume removal for admin
+                        approval.
+                      </small>
                     ) : null}
                   </div>
                 </div>
@@ -852,7 +913,10 @@ function App() {
                     rows={4}
                     value={profileForm.companyDescription}
                     onChange={(event) =>
-                      handleProfileChange("companyDescription", event.target.value)
+                      handleProfileChange(
+                        "companyDescription",
+                        event.target.value,
+                      )
                     }
                   />
                 </label>
@@ -860,14 +924,21 @@ function App() {
             ) : null}
 
             <div className="full-span action-row">
-              <button className="primary-button" disabled={isSubmitting} type="submit">
+              <button
+                className="primary-button"
+                disabled={isSubmitting}
+                type="submit"
+              >
                 Save Profile
               </button>
             </div>
           </form>
 
           {user.role !== "admin" ? (
-            <form className="grid-form profile-password-form" onSubmit={handlePasswordSave}>
+            <form
+              className="grid-form profile-password-form"
+              onSubmit={handlePasswordSave}
+            >
               <label>
                 <span>Current Password</span>
                 <input
@@ -889,7 +960,11 @@ function App() {
                 />
               </label>
               <div className="full-span action-row">
-                <button className="secondary-button" disabled={isSubmitting} type="submit">
+                <button
+                  className="secondary-button"
+                  disabled={isSubmitting}
+                  type="submit"
+                >
                   Change Password
                 </button>
               </div>

@@ -209,6 +209,4 @@ All routes except register and login require the header `Authorization: Bearer <
 
 ---
 
-## Author
 
-**Bindu G**: [@BinduG07](https://github.com/BinduG07)
